@@ -10,6 +10,7 @@ from app.config import (
     MORNING_BONUS_END,
     MORNING_BONUS_POINTS,
     MORNING_BONUS_START,
+    NIGHT_BONUS_PERCENT,
     TIME_FORMAT,
 )
 
@@ -82,6 +83,16 @@ def evening_minutes(actual_start: str, actual_end: str) -> int:
     )
 
 
+def night_minutes(actual_start: str, actual_end: str) -> int:
+    early = overlap_minutes(actual_start, actual_end, "00:00", MORNING_BONUS_END)
+
+    if actual_end <= EVENING_BONUS_END:
+        return early
+
+    late = overlap_minutes(actual_start, actual_end, EVENING_BONUS_END, actual_end)
+    return early + late
+
+
 def evening_bonus(actual_start: str, actual_end: str) -> int:
     # minutes = overlap_minutes(
     #     actual_start,
@@ -94,16 +105,16 @@ def evening_bonus(actual_start: str, actual_end: str) -> int:
     return completed_blocks * EVENING_BONUS_POINTS
 
 
-# def evening_compensation(evening_minutes: int) -> float:
-#     return evening_minutes * EVENING_BONUS_PERCENT / 100
-
-
-# def evening_compensation(evening_minutes: int) -> int:
-#     return int(evening_minutes * EVENING_BONUS_PERCENT / 100)
-
-
 def evening_compensation_exact(evening_minutes: int) -> Decimal:
     return Decimal(evening_minutes) * Decimal(EVENING_BONUS_PERCENT) / Decimal(100)
+
+
+def night_compensation_exact(minutes: int) -> Decimal:
+    return Decimal(minutes) * Decimal(NIGHT_BONUS_PERCENT) / Decimal(100)
+
+
+def night_compensation(minutes: int) -> int:
+    return int(night_compensation_exact(minutes))
 
 
 def evening_compensation(evening_minutes: int) -> int:

@@ -3,6 +3,7 @@ from decimal import Decimal
 from app.balance import calculate_balance
 from app.models import Shift
 from app.period import group_shifts_by_period
+from app.serializers import shift_to_dict
 from app.timecalc import evening_compensation_exact
 
 
@@ -42,6 +43,20 @@ def test_balance_adds_morning_bonus():
     assert calculate_balance(0, [shift]) == 36
 
 
+def test_balance_adds_night_bonus():
+    shift = make_shift(
+        planned_start="22:00",
+        planned_end="22:30",
+        actual_start="22:00",
+        actual_end="22:30",
+    )
+    assert calculate_balance(0, [shift]) == 9  # 30 min × 30%
+    shift.latest_child_time = shift.actual_end
+    periods = group_shifts_by_period([shift_to_dict(shift)])
+    assert periods[0]["shifts"][0]["night_minutes"] == 30
+    assert periods[0]["balance_minutes"] == 9
+
+
 def test_balance_combines_deduction_and_evening_compensation():
     shift = make_shift(
         planned_start="14:00",
@@ -58,6 +73,7 @@ def test_group_shifts_by_period():
             "date": "2026-06-08",
             "delta_minutes": 0,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 210,
         },
@@ -65,6 +81,7 @@ def test_group_shifts_by_period():
             "date": "2026-06-09",
             "delta_minutes": 45,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 210,
         },
@@ -72,6 +89,7 @@ def test_group_shifts_by_period():
             "date": "2026-06-29",
             "delta_minutes": 0,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 24,
             "evening_minutes": 180,
         },
@@ -95,6 +113,7 @@ def test_period_balance():
             "date": "2026-06-08",
             "delta_minutes": 0,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 210,
         },
@@ -102,6 +121,7 @@ def test_period_balance():
             "date": "2026-06-09",
             "delta_minutes": 45,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 180,
         },
@@ -124,6 +144,7 @@ def test_multiple_period_balances():
             "date": "2026-06-08",
             "delta_minutes": 0,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 210,
         },
@@ -131,6 +152,7 @@ def test_multiple_period_balances():
             "date": "2026-06-09",
             "delta_minutes": 45,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 210,
         },
@@ -138,6 +160,7 @@ def test_multiple_period_balances():
             "date": "2026-06-29",
             "delta_minutes": 0,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 24,
             "evening_minutes": 180,
         },
@@ -155,6 +178,7 @@ def test_period_evening_minutes():
             "date": "2026-06-08",
             "delta_minutes": 0,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 210,
         },
@@ -162,6 +186,7 @@ def test_period_evening_minutes():
             "date": "2026-06-09",
             "delta_minutes": 45,
             "morning_bonus": 0,
+            "night_minutes": 0,
             "evening_bonus": 28,
             "evening_minutes": 180,
         },
@@ -201,6 +226,21 @@ def test_balance_applies_evening_compensation_per_period():
     ]
 
     assert calculate_balance(0, shifts) == 62
+
+
+def test_night_compensation_per_period():
+    shifts = [
+        make_shift("2026-06-08", "06:24", "07:00", "06:24", "07:00"),
+        make_shift("2026-06-09", "22:00", "22:06", "22:00", "22:06"),
+        make_shift("2026-06-29", "06:54", "07:00", "06:54", "07:00"),
+    ]
+    for shift in shifts:
+        shift.latest_child_time = shift.actual_end
+
+    periods = group_shifts_by_period([shift_to_dict(s) for s in shifts])
+
+    assert [p["balance_minutes"] for p in periods] == [12, 1]
+    assert calculate_balance(0, shifts) == 13
 
 
 def test_employer_period_reconstruction():

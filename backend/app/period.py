@@ -2,7 +2,11 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 
 from app.config import DATE_FORMAT, PAY_PERIOD_LENGTH, PAY_PERIOD_START_DAY
-from app.timecalc import evening_compensation, evening_compensation_exact
+from app.timecalc import (
+    evening_compensation,
+    evening_compensation_exact,
+    night_compensation,
+)
 
 PERIOD_START = date(2026, 6, PAY_PERIOD_START_DAY)
 
@@ -55,9 +59,11 @@ def group_shifts_by_period(shifts) -> list[dict]:
     for (start, end), period_shifts in sorted(groups.items()):
         evening_minutes = sum(s["evening_minutes"] for s in period_shifts)
         evening_compensation_minutes = evening_compensation(evening_minutes)
+        night_minutes = sum(s["night_minutes"] for s in period_shifts)
         balance = (
-            sum(s["delta_minutes"] + s["morning_bonus"] for s in period_shifts)
+            sum(s["delta_minutes"] for s in period_shifts)
             + evening_compensation_minutes
+            + night_compensation(night_minutes)
         )
         evening_compensation_exact_minutes = evening_compensation_exact(evening_minutes)
         result.append(

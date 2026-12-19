@@ -6,7 +6,8 @@ from app.period import period_for_date
 from app.timecalc import (
     evening_compensation,
     evening_minutes,
-    morning_bonus,
+    night_compensation,
+    night_minutes,
     shift_difference,
 )
 
@@ -26,6 +27,7 @@ def calculate_balance(
 
     for period_shifts in periods.values():
         period_evening_minutes = 0
+        period_night_minutes = 0
 
         for shift in period_shifts:
             total += shift_difference(
@@ -35,7 +37,7 @@ def calculate_balance(
                 shift.actual_end,
             )
 
-            total += morning_bonus(
+            period_night_minutes += night_minutes(
                 shift.actual_start,
                 shift.actual_end,
             )
@@ -46,5 +48,6 @@ def calculate_balance(
             )
 
         total += evening_compensation(period_evening_minutes)
+        total += night_compensation(period_night_minutes)
 
     return total

@@ -27,6 +27,7 @@ MORNING_BONUS_POINTS = 9
 EVENING_BONUS_POINTS = 4
 
 EVENING_BONUS_PERCENT = 15  # After the prod screenshots were brought for analysis
+NIGHT_BONUS_PERCENT = 30  # Apparently, from the Finnish labour legislation
 
 
 # -----------------------------

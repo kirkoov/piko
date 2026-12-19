@@ -5,6 +5,7 @@ from app.timecalc import (
     evening_bonus,
     evening_minutes,
     morning_bonus,
+    night_minutes,
     recommended_shift,
     shift_difference,
 )
@@ -41,6 +42,10 @@ def shift_to_dict(s: Shift) -> dict:
             s.actual_end,
         ),
         "evening_minutes": evening_minutes(
+            s.actual_start,
+            s.actual_end,
+        ),
+        "night_minutes": night_minutes(
             s.actual_start,
             s.actual_end,
         ),
